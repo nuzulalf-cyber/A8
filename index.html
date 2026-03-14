@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    <style>
+        /* Panel kontrol lebih ramping agar tidak menutupi foto */
+        #controls {
+            position: fixed; top: 0; left: 0; z-index: 99999;
+            background: rgba(0,0,0,0.7); padding: 10px; color: white;
+            font-family: sans-serif; width: 100%; display: flex; 
+            flex-wrap: wrap; justify-content: center; gap: 5px;
+            font-size: 11px;
+        }
+        .group { border: 1px solid #555; padding: 5px; border-radius: 5px; text-align: center; }
+        button { 
+            padding: 8px; background: #444; color: white; border: 1px solid #666; 
+            border-radius: 4px; min-width: 40px; font-weight: bold;
+        }
+        #logBtn { background: #2ed573; color: black; border: none; }
+        #startButton {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            z-index: 100000; padding: 20px; background: #ff4757;
+            color: white; border: none; border-radius: 10px; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="controls">
+        <div class="group">
+            W: <button onclick="adjust('w', 0.05)">+</button><button onclick="adjust('w', -0.05)">-</button>
+        </div>
+        <div class="group">
+            H: <button onclick="adjust('h', 0.05)">+</button><button onclick="adjust('h', -0.05)">-</button>
+        </div>
+        <div class="group">
+            Posisi (Y): <button onclick="adjust('y', 0.05)">↑</button><button onclick="adjust('y', -0.05)">↓</button>
+        </div>
+        <div class="group">
+            Geser (X): <button onclick="adjust('x', 0.05)">→</button><button onclick="adjust('x', -0.05)">←</button>
+        </div>
+        <div class="group">
+            Putar: <button onclick="adjust('r', 90)">90°</button>
+        </div>
+        <button id="logBtn" onclick="showLogs()">CEK ANGKA</button>
+    </div>
+
+    <button id="startButton">MULAI AR</button>
+
+    <a-scene mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no;" vr-mode-ui="enabled: false">
+        <a-assets>
+            <video id="kadoVideo" src="./video.mp4" loop="true" crossorigin="anonymous" playsinline webkit-playsinline></video>
+        </a-assets>
+        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+        <a-entity mindar-image-target="targetIndex: 0">
+            <a-video id="videoDisplay" src="#kadoVideo" position="0 0 0" width="1" height="1.5" rotation="0 0 0"></a-video>
+        </a-entity>
+    </a-scene>
+
+    <script>
+        const vDisplay = document.querySelector('#videoDisplay');
+        const startButton = document.querySelector('#startButton');
+        
+        let w = 1.0, h = 1.5, x = 0, y = 0, r = 0;
+
+        function adjust(type, val) {
+            if(type === 'w') w += val;
+            if(type === 'h') h += val;
+            if(type === 'x') x += val;
+            if(type === 'y') y += val;
+            if(type === 'r') r = (r + val) % 360;
+
+            vDisplay.setAttribute('width', w.toFixed(2));
+            vDisplay.setAttribute('height', h.toFixed(2));
+            vDisplay.setAttribute('rotation', `0 0 ${r}`);
+            
+            // Logika Perbaikan Sumbu:
+            // Jika rotasi 90 atau 270 derajat, sumbu X dan Y biasanya tertukar di MindAR.
+            // Gunakan tombol Geser (X) atau Posisi (Y) sampai pas.
+            vDisplay.setAttribute('position', `${x.toFixed(2)} ${y.toFixed(2)} 0`);
+        }
+
+        function showLogs() {
+            alert(`SALIN KE KODE ANDA:\n\nwidth="${w.toFixed(2)}"\nheight="${h.toFixed(2)}"\nposition="${x.toFixed(2)} ${y.toFixed(2)} 0"\nrotation="0 0 ${r}"`);
+        }
+
+        startButton.addEventListener('click', () => {
+            startButton.style.display = 'none';
+            document.querySelector('a-scene').systems["mindar-image-system"].start();
+            document.querySelector('#kadoVideo').play();
+        });
+    </script>
+</body>
+</html>
